@@ -1,0 +1,148 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <time.h>
+#include <locale.h>
+
+
+void shell(int* items, int count)
+{
+    int i, j, gap, k;
+    int x, a[5];
+    a[0] = 9; a[1] = 5; a[2] = 3; a[3] = 2; a[4] = 1;
+
+    for (k = 0; k < 5; k++) {
+        gap = a[k];
+        for (i = gap; i < count; ++i) {
+            x = items[i];
+            for (j = i - gap; (j >= 0) && (x < items[j]); j = j - gap) {
+                items[j + gap] = items[j];
+            }
+            items[j + gap] = x;
+        }
+    }
+}
+
+void qs(int* items, int left, int right)
+{
+    int i, j;
+    int x, y;
+    i = left;
+    j = right;
+    x = items[(left + right) / 2];
+
+    do {
+        while ((items[i] < x) && (i < right)) i++;
+        while ((x < items[j]) && (j > left)) j--;
+        if (i <= j) {
+            y = items[i];
+            items[i] = items[j];
+            items[j] = y;
+            i++;
+            j--;
+        }
+    } while (i <= j);
+
+    if (left < j) qs(items, left, j);
+    if (i < right) qs(items, i, right);
+}
+
+int compare(const void* a, const void* b)
+{
+    return (*(int*)a - *(int*)b);
+}
+
+void generate_array(int* arr, int size, int type)
+{
+    int i;
+    switch (type) {
+    case 1: 
+        for (i = 0; i < size; i++)
+            arr[i] = rand() % 10000;
+        break;
+    case 2: 
+        for (i = 0; i < size; i++)
+            arr[i] = i;
+        break;
+    case 3: 
+        for (i = 0; i < size; i++)
+            arr[i] = size - i;
+        break;
+    case 4: 
+        for (i = 0; i < size / 2; i++)
+            arr[i] = i;
+        for (i = size / 2; i < size; i++)
+            arr[i] = size - i;
+        break;
+    }
+}
+
+void copy_array(int* src, int* dst, int size)
+{
+    int i;
+    for (i = 0; i < size; i++)
+        dst[i] = src[i];
+}
+
+int main(void)
+{
+    setlocale(LC_ALL, "Russian");
+    setvbuf(stdout, NULL, _IONBF, 0);
+
+    int size = 100000; 
+    int* original, * arr1, * arr2, * arr3;
+    clock_t start, end;
+    double time_shell, time_qs, time_qsort;
+    int type;
+
+    srand(time(NULL));
+
+    original = (int*)calloc(size, sizeof(int));
+    arr1 = (int*)calloc(size, sizeof(int));
+    arr2 = (int*)calloc(size, sizeof(int));
+    arr3 = (int*)calloc(size, sizeof(int));
+
+    if (!original || !arr1 || !arr2 || !arr3) {
+        printf("Ошибка выделения памяти!\n");
+        return 1;
+    }
+
+    printf("Размер массива: %d\n\n", size);
+    printf("Тип данных\t\tShell (сек)\tQS (сек)\t\tqsort (сек)\n");
+    printf("------------------------------------------------------------------------\n");
+
+    for (type = 1; type <= 4; type++) {
+        generate_array(original, size, type);
+
+        copy_array(original, arr1, size);
+        copy_array(original, arr2, size);
+        copy_array(original, arr3, size);
+
+        start = clock();
+        shell(arr1, size);
+        end = clock();
+        time_shell = (double)(end - start) / CLOCKS_PER_SEC;
+
+        start = clock();
+        qs(arr2, 0, size - 1);
+        end = clock();
+        time_qs = (double)(end - start) / CLOCKS_PER_SEC;
+
+        start = clock();
+        qsort(arr3, size, sizeof(int), compare);
+        end = clock();
+        time_qsort = (double)(end - start) / CLOCKS_PER_SEC;
+
+        const char* type_names[] = { "", "Случайный", "Возрастающий", "Убывающий", "Половина/Половина" };
+        printf("%-20s\t%.6f\t\t%.6f\t\t%.6f\n",
+            type_names[type], time_shell, time_qs, time_qsort);
+    }
+
+    printf("------------------------------------------------------------------------\n");
+
+    free(original);
+    free(arr1);
+    free(arr2);
+    free(arr3);
+
+    return 0;
+}
